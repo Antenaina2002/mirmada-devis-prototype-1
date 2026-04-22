@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  password      String?
+  role          UserRole  @default(USER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Client {
+  id              String   @id @default(cuid())
+  name            String
+  firstName       String?
+  email           String?
+  phone           String?
+  billingAddress  String?
+  siteAddress     String?
+  quotes          Quote[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  category      String
+  unitPriceHT   Float
+  unit          String
+  brand         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+enum QuoteStatus {
+  BROUILLON
+  ENVOYE
+  ACCEPTE
+  REFUSE
+  FACTURE
+}
+
+model Quote {
+  id              String      @id @default(cuid())
+  quoteNumber     String      @unique
+  client          Client      @relation(fields: [clientId], references: [id])
+  clientId        String
+  siteAddress     String?
+  status          QuoteStatus @default(BROUILLON)
+  items           QuoteItem[]
+  subTotalHT      Float
+  tvaAmount       Float       @default(0)
+  totalTTC        Float
+  validityDays    Int         @default(30)
+  paymentTerms    String?     @default("Acompte 40%, solde à la fin")
+  notes           String?
+  attachments     String[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  invoice         Invoice?
+}
+
+model QuoteItem {
+  id            String   @id @default(cuid())
+  quote         Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  quoteId       String
+  description   String
+  quantity      Float
+  unitPriceHT   Float
+  discount      Float    @default(0)
+  type          String
+  width         Float?
+  height        Float?
+  totalHT       Float
+}
+
+model Invoice {
+  id              String   @id @default(cuid())
+  invoiceNumber   String   @unique
+  quote           Quote    @relation(fields: [quoteId], references: [id])
+  quoteId         String   @unique
+  totalTTC        Float
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model BusinessSettings {
+  id          String @id @default(cuid())
+  companyName String
+  address     String
+  email       String
+  phone       String
+  rcs         String
+  nif         String
+  stat        String
+  logoUrl     String?
+}
